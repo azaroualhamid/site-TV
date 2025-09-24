@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeu 3D Amélioré - Three.js</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+            background: #111;
+            color: white;
+        }
+
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 18px;
+            z-index: 1;
+        }
+    </style>
+    <!-- Three.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+</head>
+
+<body>
+    <div id="hud">🏃 Utilise ZQSD ou les flèches pour bouger</div>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        // === Initialisation ===
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x202020);
+
+        const camera = new THREE.PerspectiveCamera(
+            75,
+            window.innerWidth / window.innerHeight,
+            0.1,
+            1000
+        );
+
+        const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("gameCanvas") });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        // === Lumières ===
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
+        hemiLight.position.set(0, 20, 0);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(-3, 10, -10);
+        scene.add(dirLight);
+
+        // === Sol ===
+        const planeGeometry = new THREE.PlaneGeometry(100, 100);
+        const planeMaterial = new THREE.MeshStandardMaterial({ color: 0x222222 });
+        const plane = new THREE.Mesh(planeGeometry, planeMaterial);
+        plane.rotation.x = -Math.PI / 2;
+        scene.add(plane);
+
+        // === Joueur (cube) ===
+        const cubeGeometry = new THREE.BoxGeometry(1, 1, 1);
+        const cubeMaterial = new THREE.MeshStandardMaterial({ color: 0x00ff00 });
+        const player = new THREE.Mesh(cubeGeometry, cubeMaterial);
+        player.position.set(0, 0.5, 0);
+        scene.add(player);
+
+        // === Obstacles ===
+        const obstacles = [];
+        for (let i = 0; i < 30; i++) {
+            const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
+            const boxMaterial = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+            const obstacle = new THREE.Mesh(boxGeometry, boxMaterial);
+            obstacle.position.set(
+                (Math.random() - 0.5) * 80,
+                0.5,
+                (Math.random() - 0.5) * 80
+            );
+            scene.add(obstacle);
+            obstacles.push(obstacle);
+        }
+
+        // === Gestion des touches ===
+        const keys = {};
+        document.addEventListener("keydown", (e) => keys[e.code] = true);
+        document.addEventListener("keyup", (e) => keys[e.code] = false);
+
+        // === Boucle d'animation ===
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const speed = 0.2;
+
+            if (keys["ArrowUp"] || keys["KeyW"]) player.position.z -= speed;
+            if (keys["ArrowDown"] || keys["KeyS"]) player.position.z += speed;
+            if (keys["ArrowLeft"] || keys["KeyA"]) player.position.x -= speed;
+            if (keys["ArrowRight"] || keys["KeyD"]) player.position.x += speed;
+
+            // Caméra qui suit le joueur
+            camera.position.set(player.position.x + 5, player.position.y + 5, player.position.z + 10);
+            camera.lookAt(player.position);
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // === Resize ===
+        window.addEventListener("resize", () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+
+</html>
